@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демо-кодовый экран</title>
+  <!-- Ссылка на манифест для поддержки установки как PWA -->
+  <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Demo%20Code%22,%22short_name%22:%22Code%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23000000%22,%22theme_color%22:%22%23000000%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns='http://w3.org}]}">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #000;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #ui {
+      position: relative;
+      z-index: 1;
+      width: min(420px, calc(100% - 32px));
+      padding: 28px 20px;
+      text-align: center;
+      border: 1px solid #555;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, .82);
+      box-shadow: 0 0 28px #222;
+    }
+    #ui p { margin: 0 0 16px; letter-spacing: .06em; }
+    #code {
+      width: min(240px, 65vw);
+      padding: 11px;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      background: #111;
+      color: #fff;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: .3em;
+    }
+    #go {
+      margin-left: 8px;
+      padding: 12px 16px;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      background: #000;
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    #go:active { background: #333; }
+    #err { min-height: 24px; margin-top: 12px; color: #ff7777; }
+    #err.success { color: #8cff9a; }
+  </style>
+</head>
+<body>
+  <canvas id="c" aria-hidden="true"></canvas>
+
+  <main id="ui">
+    <p>Введите код для открытия</p>
+    <form id="form">
+      <input id="code" type="password" inputmode="numeric"
+             autocomplete="off" aria-label="Код" autofocus>
+      <button id="go" type="submit">OK</button>
+    </form>
+    <div id="err" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const DEMO_CODE = "1234";
+    const input = document.getElementById("code");
+    const message = document.getElementById("err");
+
+    document.getElementById("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      if (input.value === DEMO_CODE) {
+        message.textContent = "Открыто — это только демонстрация.";
+        message.className = "success";
+      } else {
+        message.textContent = "Неверный код. Попробуйте ещё раз.";
+        message.className = "";
+        input.value = "";
+        input.focus();
+      }
+    });
+
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let width, height, dots;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.width = innerWidth * dpr;
+      height = canvas.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dots = Array.from({ length: 45 }, () => ({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        r: Math.random() * 1.5 + 0.5,
+        a: Math.random() * 0.45 + 0.1,
+        vx: (Math.random() - 0.5) * 0.3, // Скорость по X
+        vy: (Math.random() - 0.5) * 0.3  // Скорость по Y
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const dot of dots) {
+        // Движение точек
+        dot.x += dot.vx;
+        dot.y += dot.vy;
+
+        // Возврат точек, если они вылетели за экран
+        if (dot.x < 0) dot.x = innerWidth;
+        if (dot.x > innerWidth) dot.x = 0;
+        if (dot.y < 0) dot.y = innerHeight;
+        if (dot.y > innerHeight) dot.y = 0;
+
+        ctx.fillStyle = `rgba(255,255,255,${dot.a})`;
+        ctx.beginPath();
+        ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    addEventListener("resize", resize);
+    resize();
+    draw();
+
+    // Регистрация простейшего Service Worker для PWA
+    if ('serviceWorker' in navigator) {
+      const sw = 'data:application/javascript,self.addEventListener("fetch",%20e%3D%3Ee.respondWith(fetch(e.request)));';
+      navigator.serviceWorker.register(sw, { scope: './' }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
